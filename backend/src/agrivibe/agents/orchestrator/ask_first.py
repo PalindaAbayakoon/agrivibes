@@ -5,7 +5,8 @@ from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 
 from langchain.agents.middleware import AgentMiddleware, AgentState, hook_config
-from langchain_core.messages import AIMessage, BaseMessage
+from langchain_core.language_models import BaseChatModel
+from langchain_core.messages import AIMessage, BaseMessage, HumanMessage, SystemMessage
 from pydantic import BaseModel, Field
 
 from agrivibe.core.guardrails import record
@@ -86,3 +87,46 @@ class AskFirst(AgentMiddleware):
                 "jump_to": "end",
             }
         return {"clarifications": 0}
+
+    
+
+CLASSIFY_PROMPT = """You read a conversation between a paddy farmer in Sri Lanka and an advisory assistant. \
+Describe the farmer's latest request.
+
+question_type:
+- decision: the farmer asks whether or when to do something on their field, such as spray, fertilise, \
+irrigate, harvest or sell.
+- field_state: the farmer asks how their field is doing now, such as its health, stress or the rain on it.
+- knowledge: a general question that guides or policies answer, such as rates, varieties, schedules or subsidies.
+- other: greetings, thanks and anything else.
+
+field_id: the field the farmer has named anywhere in the conversation, as they wrote it (for example \
+"Minneriya"). Leave it empty if they named no field.
+
+problem: what the farmer wants to decide or the problem they see, if they said it anywhere in the \
+conversation. "Apply fertiliser", "second top dressing", "spray fungicide", "leaf blast" and "yellow leaves" \
+are problems. "Spray" alone is not: it does not say what for. Leave it empty if they have not said.
+
+A short reply such as "Minneriya" or "leaf blast" answers the assistant's last question."""
+
+
+def conversation_text(messages: list[BaseMessage], last: int = 8) -> str:
+    """The farmer's and the assistant's words, oldest first, without tool calls."""
+    lines = []
+    for message in messages:
+        if isinstance(message, HumanMessage):
+            lines.append(f"Farmer: {message.text}")
+        elif isinstance(message, AIMessage) and message.text:
+            lines.append(f"Assistant: {message.text}")
+    return "\n".join(lines[-last:])
+
+
+def make_classifier(model: BaseChatModel) -> Callable[[list[BaseMessage]], Awaitable[Understanding]]:
+    """Wraps a chat model as the classifier AskFirst needs: it fills in an Understanding."""
+    structured = model.with_structured_output(Understanding)
+
+    async def classify(messages: list[BaseMessage]) -> Understanding:
+        result = await structured.ainvoke([SystemMessage(CLASSIFY_PROMPT), HumanMessage(conversation_text(messages))])
+        return Understanding.model_validate(result)
+
+    return classify

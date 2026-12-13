@@ -1,6 +1,12 @@
-from langchain_core.messages import AIMessage
+from langchain_core.messages import AIMessage, HumanMessage
 
-from agrivibe.agents.orchestrator.ask_first import QUESTIONS, AskFirst, Understanding, missing_details
+from agrivibe.agents.orchestrator.ask_first import (
+    QUESTIONS,
+    AskFirst,
+    Understanding,
+    conversation_text,
+    missing_details,
+)
 from tests.test_chat import FIELD_STATE, calls, chat, use_orchestrator
 
 # The rules table
@@ -122,3 +128,20 @@ def test_a_broken_check_lets_the_message_through(client, vector_store):
 
     assert body["status"] == "answered"
     assert "ask_first_unavailable" in body["guardrails"]
+
+
+
+# The classifier's input
+
+
+def test_the_classifier_reads_the_words_not_the_tool_calls():
+    messages = [
+        HumanMessage("Should I spray?"),
+        AIMessage("Which field is this about?"),
+        HumanMessage("Minneriya"),
+        AIMessage(content="", tool_calls=[{"name": "list_fields", "args": {}, "id": "1"}]),
+    ]
+
+    assert conversation_text(messages) == (
+        "Farmer: Should I spray?\nAssistant: Which field is this about?\nFarmer: Minneriya"
+    )
