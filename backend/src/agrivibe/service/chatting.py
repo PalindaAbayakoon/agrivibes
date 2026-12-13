@@ -65,7 +65,7 @@ class ChatService:
         events = start_recording()  # guardrails and tool errors append here during the run
         result = await self.orchestrator.ainvoke(
             # The empty findings clear the last question's evidence (see merge_findings).
-            {"messages": [{"role": "user", "content": message}], "findings": {}},
+            {"messages": [{"role": "user", "content": message}], "findings": {}, "status": "answered"},
             run_config("chat", thread_id, tracer, user_id, self.tags),
             context=FarmerContext(user_id=user_id),
         )
@@ -81,4 +81,5 @@ class ChatService:
             findings=result.get("findings") or {},
             trace_id=trace_id,
             guardrails=sorted({name for name, _ in events}),
+            status=result.get("status", "answered"),
         )

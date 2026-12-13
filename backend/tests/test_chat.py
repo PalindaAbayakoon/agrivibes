@@ -86,6 +86,12 @@ def test_field_state_question_calls_two_specialists_in_parallel(client, vector_s
     assert body["tools_called"] == ["save_requirements", "ask_farm_context_agent", "ask_weather_agent"]
     assert body["answer"].startswith("Your field got less green")
 
+def test_a_normal_reply_has_status_answered(client, vector_store):
+    use_orchestrator(vector_store, **FIELD_STATE)
+
+    body = chat(client, "Is my Minneriya field stressed?")
+
+    assert body["status"] == "answered"
 
 def test_knowledge_question_returns_fieldoracle_citations(client, vector_store):
     upload(client, "fertiliser_subsidy_circular_2026.pdf", "policy")

@@ -1,6 +1,6 @@
 """Bodies for POST /chat."""
 
-from typing import Any
+from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 
@@ -56,6 +56,10 @@ class ChatResponse(BaseModel):
     guardrails: list[str] = Field(
         default_factory=list,
         description="Guardrails that fired on this turn, and tool_error when a tool failed (Lesson 3).",
+    )
+    status: Literal["answered", "needs_clarification"] = Field(
+        default="answered",
+        description="answered, or needs_clarification when the reply is a short question for the farmer.",
     )
 
 

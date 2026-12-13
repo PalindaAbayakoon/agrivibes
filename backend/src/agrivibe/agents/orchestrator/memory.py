@@ -56,7 +56,8 @@ class AgriVibeState(AgentState):
 
     requirements: NotRequired[Requirements]
     findings: Annotated[dict[str, Finding], merge_findings]
-
+    status: NotRequired[str]  # this turn: answered or needs_clarification (Ask First)
+    clarifications: NotRequired[int]  # questions asked in a row, so we never ask more than two
 
 @dynamic_prompt
 def remember_the_farm(request: ModelRequest[FarmerContext]) -> str:
