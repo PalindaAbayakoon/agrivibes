@@ -27,7 +27,7 @@ def calls(*tool_calls):
     )
 
 
-def use_orchestrator(vector_store, settings=None, moderate=None, **replies):
+def use_orchestrator(vector_store, settings=None, moderate=None, ask_first=None, **replies):
     """Builds the real agents, each with a scripted model, and puts them behind POST /chat.
 
     Pass `settings` to add the guardrails those settings ask for (Lesson 3), and `moderate`
@@ -50,6 +50,7 @@ def use_orchestrator(vector_store, settings=None, moderate=None, **replies):
         checkpointer=InMemorySaver(),
         store=InMemoryStore(),
         guardrails=orchestrator_guardrails(settings, moderate) if settings else [],
+        ask_first=ask_first,
     )
     service = ChatService(agent)
     app.dependency_overrides[get_chat_service] = lambda: service
@@ -86,12 +87,14 @@ def test_field_state_question_calls_two_specialists_in_parallel(client, vector_s
     assert body["tools_called"] == ["save_requirements", "ask_farm_context_agent", "ask_weather_agent"]
     assert body["answer"].startswith("Your field got less green")
 
+
 def test_a_normal_reply_has_status_answered(client, vector_store):
     use_orchestrator(vector_store, **FIELD_STATE)
 
     body = chat(client, "Is my Minneriya field stressed?")
 
     assert body["status"] == "answered"
+
 
 def test_knowledge_question_returns_fieldoracle_citations(client, vector_store):
     upload(client, "fertiliser_subsidy_circular_2026.pdf", "policy")
