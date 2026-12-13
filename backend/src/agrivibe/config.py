@@ -48,6 +48,8 @@ class Settings(BaseSettings):
 
     # Lesson 3: guardrails (core/guardrails.py). GUARDRAILS=false switches them all off, for the before/after demo.
     guardrails: bool = True
+    # Ask First: one short question when a decision or field question is missing a detail. ASK_FIRST=false turns it off.
+    ask_first: bool = True
     # Input moderation calls OpenAI's Moderations endpoint. MODERATION=false skips it, for example when the
     # API key is not allowed to call it (HTTP 403), rather than recording "moderation_unavailable" on every turn.
     moderation: bool = True

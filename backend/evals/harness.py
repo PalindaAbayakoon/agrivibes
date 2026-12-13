@@ -17,6 +17,7 @@ from agrivibe.agents.advisory import build_advisory_agent
 from agrivibe.agents.farm_context import build_farm_context_agent
 from agrivibe.agents.fieldoracle import build_fieldoracle_agent
 from agrivibe.agents.orchestrator import build_orchestrator
+from agrivibe.agents.orchestrator.ask_first import AskFirst, make_classifier
 from agrivibe.agents.weather import build_weather_agent
 from agrivibe.config import Settings
 from agrivibe.core.guardrails import (
@@ -75,6 +76,7 @@ async def build_service(settings: Settings, use_pinecone: bool) -> ChatService:
         checkpointer=InMemorySaver(),
         store=InMemoryStore(),
         guardrails=orchestrator_guardrails(settings, moderate),
+        ask_first=AskFirst(make_classifier(model)) if settings.ask_first else None,
     )
     return ChatService(orchestrator)
 
