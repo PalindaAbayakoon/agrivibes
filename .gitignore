@@ -9,3 +9,4 @@ __pycache__/
 backend/evals/results/*
 !backend/evals/results/.gitkeep
 .vscode/
+compose.override.yaml
