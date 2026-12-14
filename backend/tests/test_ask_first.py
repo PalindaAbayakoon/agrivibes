@@ -5,6 +5,7 @@ from agrivibe.agents.orchestrator.ask_first import (
     AskFirst,
     Understanding,
     conversation_text,
+    field_id_in_words,
     missing_details,
 )
 from tests.test_chat import FIELD_STATE, calls, chat, use_orchestrator
@@ -145,3 +146,23 @@ def test_the_classifier_reads_the_words_not_the_tool_calls():
     assert conversation_text(messages) == (
         "Farmer: Should I spray?\nAssistant: Which field is this about?\nFarmer: Minneriya"
     )
+
+
+
+# Field IDs are found by code, not by the model
+
+
+def test_a_typed_field_id_is_found_by_code():
+    messages = [HumanMessage("Should I fertilise sl-paddy-inject this week?")]
+
+    assert field_id_in_words(messages) == "SL-PADDY-INJECT"
+    assert field_id_in_words([HumanMessage("Should I spray?")]) is None
+
+
+def test_no_field_question_when_the_farmer_typed_a_field_id(client, vector_store):
+    missed_field = Understanding(question_type="decision", problem="fertilise")  # the model left the field empty
+    use_orchestrator(vector_store, ask_first=AskFirst(classifier(missed_field)), orchestrator=[AIMessage(content="Wait.")])
+
+    body = chat(client, "Should I fertilise SL-PADDY-INJECT this week?")
+
+    assert body["status"] == "answered"

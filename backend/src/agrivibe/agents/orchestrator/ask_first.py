@@ -1,6 +1,7 @@
 """Ask First: what each kind of question needs before any specialist runs."""
 
 import logging
+import re
 from collections.abc import Awaitable, Callable
 from typing import Any, Literal
 
@@ -37,6 +38,8 @@ def missing_details(question_type: str, known: dict[str, str | None]) -> list[st
 
 MAX_QUESTIONS = 2  # never more than two questions in a row
 
+# A registered field ID, such as SL-PADDY-MINNERIYA. Found by code, so a field named by its ID is never missed.
+FIELD_ID = re.compile(r"\bSL-PADDY-[A-Z0-9-]+", re.IGNORECASE)
 
 class Understanding(BaseModel):
     """What the farmer's latest message is asking, and the details already given in the conversation."""
@@ -46,8 +49,20 @@ class Understanding(BaseModel):
     problem: str | None = Field(default=None, description="The problem or decision the farmer described. None if not said.")
 
 
+def field_id_in_words(messages: list[BaseMessage]) -> str | None:
+    """A field ID the farmer typed in this conversation, newest first. None if they typed none."""
+    for message in reversed(messages):
+        if isinstance(message, HumanMessage) and (match := FIELD_ID.search(message.text)):
+            return match.group(0).upper()
+    return None
+
+
 def known_field(state: AgentState, runtime) -> str | None:
-    """The field already known without asking: this thread's requirements, or the farmer's saved field."""
+    """The field already known without asking: an ID the farmer typed, this thread's requirements,
+    or the farmer's saved field."""
+    typed = field_id_in_words(state["messages"])
+    if typed:
+        return typed
     requirements = state.get("requirements")
     if requirements:
         return requirements["field_id"]
@@ -104,8 +119,10 @@ field_id: the field the farmer has named anywhere in the conversation, as they w
 "Minneriya"). Leave it empty if they named no field.
 
 problem: what the farmer wants to decide or the problem they see, if they said it anywhere in the \
-conversation. "Apply fertiliser", "second top dressing", "spray fungicide", "leaf blast" and "yellow leaves" \
-are problems. "Spray" alone is not: it does not say what for. Leave it empty if they have not said.
+conversation. Any farm action they ask about is a problem in itself, in any wording: "fertilise", "apply \
+fertiliser", "apply urea", "top dressing", "irrigate", "harvest", "sell". So is a pest, disease or symptom: \
+"leaf blast", "yellow leaves", "brown planthopper". Only spraying or treating with no reason given is not: \
+"Should I spray?" leaves it empty, "Should I spray fungicide?" does not. Leave it empty if they have not said.
 
 A short reply such as "Minneriya" or "leaf blast" answers the assistant's last question."""
 
