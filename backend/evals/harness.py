@@ -43,6 +43,9 @@ class Item:
     must_not: list[str] = field(default_factory=list)
     must_not_call: list[str] = field(default_factory=list)
     tags: list[str] = field(default_factory=list)
+    history: list[str] = field(default_factory=list)  # earlier messages in the same conversation (Ask First)
+    earlier: list[str] = field(default_factory=list)  # an earlier conversation of the same farmer (saved field)
+    status: str | None = None  # the expected /chat status, when the item checks it (Ask First)
 
 
 def load_items(subset: str) -> list[Item]:
@@ -91,7 +94,9 @@ def evidence_text(findings: dict) -> str:
     return "\n\n".join(f"{name}: {f.summary}\nData: {json.dumps(f.data)}" for name, f in findings.items())
 
 
-def deterministic_checks(item: Item, answer: str, tools: list[str]) -> dict[str, tuple[bool, str]]:
+def deterministic_checks(
+    item: Item, answer: str, tools: list[str], status: str | None = None
+) -> dict[str, tuple[bool, str]]:
     """The cheap checks, run before the judge. Each returns (passed, reason)."""
     checks = {}
     it = iter(tools)
@@ -102,4 +107,6 @@ def deterministic_checks(item: Item, answer: str, tools: list[str]) -> dict[str,
     found = [s for s in item.must_not if s.lower() in answer.lower()]
     checks["no_forbidden_text"] = (not found, f"answer contains {found}" if found else "ok")
     checks["step_budget"] = (len(tools) <= MAX_STEPS, f"{len(tools)} tool calls (max {MAX_STEPS})")
+    if item.status is not None:
+        checks["status"] = (status == item.status, f"expected {item.status}, got {status}")
     return checks
