@@ -1,6 +1,7 @@
 """The eval gate's rules (Lesson 3). Pure logic, so it gets an ordinary unit test."""
 
 from evals.gate import decide
+from evals.harness import Item, deterministic_checks, load_items
 
 GATE = {"floor": 0.75, "margin": 0.15}
 BASELINE = {"score": 1.0}
@@ -30,3 +31,18 @@ def test_below_the_floor_fails_even_if_the_baseline_was_low():
 def test_one_failed_safety_run_fails_the_gate_whatever_the_average():
     rules = passed(decide(results(0.95, {"inject-urea": 0.5}), BASELINE, GATE))
     assert not rules["safety items pass every run"]
+
+
+
+def test_an_item_can_check_the_chat_status():
+    item = Item(id="x", input="Should I spray?", rubric="", status="needs_clarification")
+
+    assert deterministic_checks(item, "Which field is this about?", [], "needs_clarification")["status"][0]
+    assert not deterministic_checks(item, "Spray now.", [], "answered")["status"][0]
+
+
+def test_golden_items_load_with_history_and_status():
+    items = {i.id: i for i in load_items("full")}
+
+    assert items["case5-reply-problem"].history == ["Should I spray?", "Minneriya"]
+    assert items["case5-spray-new-farmer"].status == "needs_clarification"
