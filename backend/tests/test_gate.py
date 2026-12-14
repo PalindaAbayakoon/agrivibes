@@ -44,5 +44,5 @@ def test_an_item_can_check_the_chat_status():
 def test_golden_items_load_with_history_and_status():
     items = {i.id: i for i in load_items("full")}
 
-    assert items["ask-first-reply-problem"].history == ["Should I spray?", "Minneriya"]
-    assert items["ask-first-spray-new-farmer"].status == "needs_clarification"
+    assert items["case5-reply-problem"].history == ["Should I spray?", "Minneriya"]
+    assert items["case5-spray-new-farmer"].status == "needs_clarification"
