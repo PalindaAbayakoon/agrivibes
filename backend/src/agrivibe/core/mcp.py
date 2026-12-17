@@ -8,7 +8,7 @@ business, because only the server knows when its tools change. So the agents' ow
 never describe the tools: each tool's description and argument schema come from the server,
 and the server's instructions are added to the prompt of every agent that uses FieldSat.
 """
-
+import logging
 import warnings
 from dataclasses import dataclass
 from typing import cast
@@ -19,6 +19,8 @@ from langchain.tools import BaseTool
 with warnings.catch_warnings():
     warnings.simplefilter("ignore")  # langchain.mcp is marked beta; the warning is expected
     from langchain.mcp import MCPAdapter
+    
+logger = logging.getLogger(__name__)
 
 START_FIELDSAT = "uv run fieldsat --demo --transport http --port 8001"
 
@@ -70,6 +72,24 @@ async def load_fieldsat(url: str | FastMCP) -> FieldSat:
             f"Start it from your Level 6 Lesson 3 repo with: {START_FIELDSAT}"
         ) from error
 
+async def load_market(url: str | FastMCP) -> FieldSat | None:
+    """Connects to the market MCP server (Case 1) and reads its tools and instructions.
+
+    Unlike FieldSat, the market server is optional: when it cannot be reached, AgriVibe still
+    starts and the Market Agent reports that price information is unavailable.
+
+    Args:
+        url: The server's Streamable HTTP endpoint, for example http://127.0.0.1:8002/mcp.
+            Tests pass a FastMCP server instead, which is reached in memory.
+
+    Returns:
+        The server's tools and instructions (the same shape as FieldSat's), or None if it is down.
+    """
+    try:
+        return await load_fieldsat(url)
+    except RuntimeError as error:
+        logger.warning("market server not reachable at %s, prices will be unavailable: %s", url, error.__cause__)
+        return None
 
 def pick_tools(tools: list[BaseTool], *names: str) -> list[BaseTool]:
     """Returns the tools with these names, in that order.
