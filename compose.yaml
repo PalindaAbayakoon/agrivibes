@@ -6,15 +6,23 @@ services:
     env_file: .env
     restart: unless-stopped
 
+  market:
+    build: ./market
+    restart: unless-stopped
+
   backend:
     build: ./backend
     env_file: .env
     environment:
       FIELDSAT_URL: http://fieldsat:8001/mcp
+      MARKET_URL: http://market:8002/mcp
       LANGFUSE_ENVIRONMENT: ${LANGFUSE_ENVIRONMENT:-production}
     depends_on:
       fieldsat:
         condition: service_healthy
+      market:
+        condition: service_healthy
+        required: false  # optional: without it the backend still starts and says prices are unavailable
     restart: unless-stopped
 
   frontend:
