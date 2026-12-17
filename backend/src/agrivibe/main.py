@@ -26,7 +26,7 @@ async def lifespan(app: FastAPI):
     print("FieldSat tools:", ", ".join(tool.name for tool in fieldsat.tools))
     market = await load_market(settings.market_url)  # optional: None when the market server is down
     print("Market tools:", ", ".join(tool.name for tool in market.tools) if market else "unavailable")
-    app.state.chat_service = build_chat_service(settings, fieldsat)
+    app.state.chat_service = build_chat_service(settings, fieldsat, market)
     yield
 
 
