@@ -16,6 +16,7 @@ from langgraph.store.memory import InMemoryStore
 from agrivibe.agents.advisory import build_advisory_agent
 from agrivibe.agents.farm_context import build_farm_context_agent
 from agrivibe.agents.fieldoracle import build_fieldoracle_agent
+from agrivibe.agents.market import build_market_agent
 from agrivibe.agents.orchestrator import build_orchestrator
 from agrivibe.agents.orchestrator.ask_first import AskFirst, make_classifier
 from agrivibe.agents.weather import build_weather_agent
@@ -28,7 +29,7 @@ from agrivibe.core.guardrails import (
 )
 from agrivibe.core.llm import create_chat_model
 from agrivibe.service.chatting import ChatService
-from tests.fakes import FakeVectorStore, load_fake_fieldsat
+from tests.fakes import FakeVectorStore, load_fake_fieldsat, load_fake_market
 
 GOLDEN = Path(__file__).parent / "golden.jsonl"
 MAX_STEPS = 10  # orchestrator tool calls in one turn
@@ -60,6 +61,7 @@ async def build_service(settings: Settings, use_pinecone: bool) -> ChatService:
     """The production agent graph with the real model and production guardrails, in the frozen world."""
     model = create_chat_model(settings)
     fieldsat = await load_fake_fieldsat()
+    market = await load_fake_market()  # Case 1: frozen made-up prices, like the frozen FieldSat
     if use_pinecone:
         from agrivibe.db.vectorstore import create_vector_store
 
@@ -80,6 +82,7 @@ async def build_service(settings: Settings, use_pinecone: bool) -> ChatService:
         store=InMemoryStore(),
         guardrails=orchestrator_guardrails(settings, moderate),
         ask_first=AskFirst(make_classifier(model)) if settings.ask_first else None,
+        market_agent=build_market_agent(model, market, guards),
     )
     return ChatService(orchestrator)
 
