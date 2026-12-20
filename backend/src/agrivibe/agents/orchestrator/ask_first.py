@@ -112,7 +112,8 @@ question_type:
 - decision: the farmer asks whether or when to do something on their field, such as spray, fertilise, \
 irrigate, harvest or sell.
 - field_state: the farmer asks how their field is doing now, such as its health, stress or the rain on it.
-- knowledge: a general question that guides or policies answer, such as rates, varieties, schedules or subsidies.
+- knowledge: a general question that guides, policies or market prices answer, such as rates, varieties, \
+schedules, subsidies or the price of a rice variety.
 - other: greetings, thanks and anything else.
 
 field_id: the field the farmer has named anywhere in the conversation, as they wrote it (for example \

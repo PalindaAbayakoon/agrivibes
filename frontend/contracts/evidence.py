@@ -11,11 +11,17 @@ STEPS = {
     "ask_weather_agent": "Weather agent",
     "ask_farm_context_agent": "Farm context agent",
     "ask_knowledge_agent": "Knowledge agent",
+    "ask_market_agent": "Market agent",
     "ask_advisory_agent": "Advisory agent",
 }
 # Which finding each specialist leaves behind. Advisory leaves none: its work is the answer.
-FINDING_OF = {"ask_weather_agent": "weather", "ask_farm_context_agent": "farm_context", "ask_knowledge_agent": "knowledge"}
-FINDING_TITLES = {"weather": "Weather", "farm_context": "Farm context", "knowledge": "Knowledge"}
+FINDING_OF = {
+    "ask_weather_agent": "weather",
+    "ask_farm_context_agent": "farm_context",
+    "ask_knowledge_agent": "knowledge",
+    "ask_market_agent": "market",
+}
+FINDING_TITLES = {"weather": "Weather", "farm_context": "Farm context", "knowledge": "Knowledge", "market": "Market"}
 
 # A citation the knowledge agent leaves in its text: [cg-06-fertiliser-…-5] or [cg-06-…-5, cg-07-…-2].
 CITATION = re.compile(r"\s*\[([a-z]+-\d+[\w-]*(?:,\s*[a-z]+-\d+[\w-]*)*)\]")
@@ -54,6 +60,8 @@ def metric(key: str, value) -> tuple[str, str]:
         key, unit = key[:-3], " mm"
     elif key.endswith("_percentage"):
         key, unit = key[: -len("_percentage")], "%"
+    elif key.endswith("_lkr_per_kg"):  # the Market Agent's prices (Case 1)
+        key, unit = key[: -len("_lkr_per_kg")], " LKR/kg"
     label = re.sub(r"\bndvi\b", "NDVI", key.replace("_", " ").capitalize(), flags=re.IGNORECASE)
     if isinstance(value, bool):
         text = "Yes" if value else "No"
