@@ -9,7 +9,7 @@ from langchain_core.outputs import ChatGeneration, ChatResult
 from langchain_core.vectorstores import InMemoryVectorStore
 from pydantic import Field
 
-from agrivibe.core.mcp import FieldSat, load_fieldsat
+from agrivibe.core.mcp import FieldSat, load_fieldsat, load_market
 
 
 class FakeVectorStore(InMemoryVectorStore):
@@ -163,3 +163,45 @@ def fake_fieldsat() -> FastMCP:
 async def load_fake_fieldsat() -> FieldSat:
     """The fake server's tools and instructions, read by the app's own load_fieldsat."""
     return await load_fieldsat(fake_fieldsat())
+
+
+
+
+MARKET_NOTE = "Made-up teaching data, not real market prices."
+FAKE_MARKET_INSTRUCTIONS = "Weekly paddy prices for Nadu and Samba, in LKR per kg. Made-up data."
+FAKE_PRICES = {"Nadu": [("2026-11-30", 106.0), ("2026-12-07", 108.0)], "Samba": [("2026-11-30", 123.0), ("2026-12-07", 124.0)]}
+
+
+def fake_market() -> FastMCP:
+    """A stand-in for the market MCP server (Case 1): the same two tools, two weeks of made-up prices."""
+    mcp = FastMCP("Market (test)", instructions=FAKE_MARKET_INSTRUCTIONS)
+
+    @mcp.tool
+    def get_price(variety: str, weeks_ago: int = 0) -> dict:
+        """The farm-gate paddy price for one variety in one week. weeks_ago 0 is the latest week."""
+        weeks = FAKE_PRICES.get(variety.split()[0].capitalize())
+        if weeks is None:
+            raise ToolError(f"UNKNOWN_VARIETY: no prices for {variety!r}. Known varieties: Nadu, Samba.")
+        if not 0 <= weeks_ago < len(weeks):
+            raise ToolError("WEEK_OUT_OF_RANGE: weeks_ago must be 0 or 1.")
+        week_start, price = weeks[-1 - weeks_ago]
+        return {"variety": variety.split()[0].capitalize(), "week_start": week_start, "weeks_ago": weeks_ago,
+                "price_lkr_per_kg": price, "unit": "LKR per kg of paddy", "note": MARKET_NOTE}
+
+    @mcp.tool
+    def get_guaranteed_price(variety: str) -> dict:
+        """The guaranteed price for one variety this season."""
+        guaranteed = {"Nadu": 100.0, "Samba": 120.0}.get(variety.split()[0].capitalize())
+        if guaranteed is None:
+            raise ToolError(f"UNKNOWN_VARIETY: no prices for {variety!r}. Known varieties: Nadu, Samba.")
+        return {"variety": variety.split()[0].capitalize(), "season": "2026/27 Maha",
+                "guaranteed_price_lkr_per_kg": guaranteed, "unit": "LKR per kg of paddy", "note": MARKET_NOTE}
+
+    return mcp
+
+
+async def load_fake_market() -> FieldSat:
+    """The fake market server's tools and instructions, read by the app's own load_market."""
+    market = await load_market(fake_market())
+    assert market is not None
+    return market

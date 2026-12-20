@@ -7,6 +7,7 @@ from langgraph.store.memory import InMemoryStore
 from agrivibe.agents.advisory import build_advisory_agent
 from agrivibe.agents.farm_context import build_farm_context_agent
 from agrivibe.agents.fieldoracle import build_fieldoracle_agent
+from agrivibe.agents.market import build_market_agent
 from agrivibe.agents.orchestrator import build_orchestrator
 from agrivibe.agents.weather import build_weather_agent
 from agrivibe.core.guardrails import advisory_guardrails, orchestrator_guardrails, specialist_guardrails
@@ -14,7 +15,7 @@ from agrivibe.dependencies import get_chat_service
 from agrivibe.main import app
 from agrivibe.service.chatting import ChatService
 from tests.conftest import upload
-from tests.fakes import ScriptedChatModel, load_fake_fieldsat
+from tests.fakes import ScriptedChatModel, load_fake_fieldsat, load_fake_market
 
 MINNERIYA = "SL-PADDY-MINNERIYA"
 REQUIREMENTS = {"field_id": MINNERIYA, "crop": "paddy", "problem": "is the field stressed", "timeframe": "now"}
@@ -27,19 +28,21 @@ def calls(*tool_calls):
     )
 
 
-def use_orchestrator(vector_store, settings=None, moderate=None, ask_first=None, **replies):
+def use_orchestrator(vector_store, settings=None, moderate=None, ask_first=None, market_up=True, **replies):
     """Builds the real agents, each with a scripted model, and puts them behind POST /chat.
 
     Pass `settings` to add the guardrails those settings ask for (Lesson 3), and `moderate`
-    to stand in for the moderation model.
+    to stand in for the moderation model. `market_up=False` builds it as if the market server
+    was down at startup (Case 1).
 
     Returns the orchestrator and the scripted models by name, so a test can read what
     each model was sent.
     """
-    names = ["orchestrator", "weather", "farm_context", "knowledge", "advisory"]
+    names = ["orchestrator", "weather", "farm_context", "knowledge", "advisory", "market"]
     models = {name: ScriptedChatModel(replies=list(replies.get(name, []))) for name in names}
     fieldsat = asyncio.run(load_fake_fieldsat())
     specialist_guards = specialist_guardrails(settings) if settings else []
+    market_agent = build_market_agent(models["market"], asyncio.run(load_fake_market()), specialist_guards) if market_up else None
     agent = build_orchestrator(
         models["orchestrator"],
         fieldsat,
@@ -51,6 +54,7 @@ def use_orchestrator(vector_store, settings=None, moderate=None, ask_first=None,
         store=InMemoryStore(),
         guardrails=orchestrator_guardrails(settings, moderate) if settings else [],
         ask_first=ask_first,
+        market_agent=market_agent,
     )
     service = ChatService(agent)
     app.dependency_overrides[get_chat_service] = lambda: service
