@@ -22,6 +22,7 @@ def test_data_keys_read_as_plain_words():
     assert evidence.metric("current_mean_ndvi", 0.56) == ("Current mean NDVI", "0.56")
     assert evidence.metric("trend", "significant_decline") == ("Trend", "significant decline")
     assert evidence.metric("heavy_rain_expected", True) == ("Heavy rain expected", "Yes")
+    assert evidence.metric("nadu_2026-11-30_lkr_per_kg", 106.0) == ("Nadu 2026-11-30", "106 LKR/kg")
 
 
 def test_a_specialist_with_no_data_says_so():
