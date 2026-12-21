@@ -8,6 +8,8 @@ A multi-agent paddy advisor for Sri Lankan farmers, extended with two cases from
 Design: [docs/extension.md](docs/extension.md) · Architecture: [docs/architecture.md](docs/architecture.md) ·
 Evaluation: [docs/evaluation.md](docs/evaluation.md) · Deployment: [docs/deployment.md](docs/deployment.md)
 
+**Live demo:** http://13.127.44.39:7860 (AWS EC2) · **Demo video:** https://youtu.be/LmlbGpRoH1I
+
 ## Requirements
 
 - Python 3.12 and [uv](https://docs.astral.sh/uv/)
