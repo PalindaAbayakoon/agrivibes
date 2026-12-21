@@ -18,7 +18,7 @@ EC2 > Launch instance:
 | --- | --- |
 | Name | `agrivibe` |
 | Image | Ubuntu Server 24.04 LTS (64-bit x86) |
-| Instance type | `t3.medium` (2 vCPU, 4 GB RAM; building four images needs the memory) |
+| Instance type | `t3.medium` (2 vCPU, 4 GB RAM) or larger; building four images needs the memory. On an AWS Free plan account, `m7i-flex.large` (2 vCPU, 8 GB RAM, free tier eligible) works; this deployment used it |
 | Key pair | Create one, for example `agrivibe`, type RSA, format `.pem`. Keep the file private |
 | Storage | 30 GB gp3 |
 
@@ -134,7 +134,7 @@ docker compose up -d --build
 | Page does not load | Security group allows 7860; `docker compose ps` shows the frontend healthy |
 | Backend keeps restarting | `docker compose logs backend --tail 80`. A missing key or a FieldSat problem stops startup |
 | `Market tools: unavailable` | `docker compose ps market`; then `docker compose up -d backend` once the market is healthy |
-| Build stops or the server freezes | Not enough memory: use `t3.medium` or larger |
+| Build stops or the server freezes | Not enough memory: use `t3.medium`, `m7i-flex.large` or larger |
 | Changed `.env` but nothing changed | Use `docker compose up -d` (it recreates containers), not `restart` |
 
 ## 10. Cost control and teardown
